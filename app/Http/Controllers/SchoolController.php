@@ -2,6 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Attendance;
+use App\Models\Grade;
+use App\Models\Lesson;
+use App\Models\Room;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\StudentParent;
+use App\Models\Subject;
+use App\Models\Teacher;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,22 +21,20 @@ use Illuminate\View\View;
 class SchoolController extends Controller
 {
     /**
-     * Описание уже существующих таблиц. Новые таблицы для приложения не нужны.
+     * Описание существующих таблиц. Названия таблиц и полей соответствуют схеме Supabase.
      */
     private const ENTITIES = [
         'teachers' => [
-            'title' => 'Учителя',
-            'table' => 'teachers',
+            'title' => 'Учителя', 'table' => 'teachers', 'model' => Teacher::class,
             'columns' => [['id', 'ID'], ['full_name', 'ФИО'], ['phone', 'Телефон']],
             'search' => ['full_name', 'phone'],
             'fields' => [
                 'full_name' => ['label' => 'ФИО учителя', 'type' => 'text', 'rules' => 'required|string|max:100'],
-                'phone' => ['label' => 'Телефон', 'type' => 'tel', 'rules' => 'nullable|string|max:20'],
+                'phone' => ['label' => 'Телефон', 'type' => 'tel', 'rules' => 'nullable|string|max:20', 'nullable' => true],
             ],
         ],
         'rooms' => [
-            'title' => 'Кабинеты',
-            'table' => 'rooms',
+            'title' => 'Кабинеты', 'table' => 'rooms', 'model' => Room::class,
             'columns' => [['id', 'ID'], ['number', 'Номер кабинета'], ['capacity', 'Вместимость']],
             'search' => ['number'],
             'fields' => [
@@ -36,8 +43,7 @@ class SchoolController extends Controller
             ],
         ],
         'classes' => [
-            'title' => 'Классы',
-            'table' => 'classes',
+            'title' => 'Классы', 'table' => 'classes', 'model' => SchoolClass::class,
             'columns' => [['id', 'ID'], ['name', 'Название'], ['teacher_name', 'Классный руководитель']],
             'search' => ['name'],
             'joins' => [['teachers as teacher', 'teacher.id', '=', 't.teacher_id']],
@@ -48,8 +54,7 @@ class SchoolController extends Controller
             ],
         ],
         'students' => [
-            'title' => 'Ученики',
-            'table' => 'students',
+            'title' => 'Ученики', 'table' => 'students', 'model' => Student::class,
             'columns' => [['id', 'ID'], ['full_name', 'ФИО ученика'], ['birth_date', 'Дата рождения'], ['class_name', 'Класс']],
             'search' => ['full_name'],
             'joins' => [['classes as school_class', 'school_class.id', '=', 't.class_id']],
@@ -61,8 +66,7 @@ class SchoolController extends Controller
             ],
         ],
         'parents' => [
-            'title' => 'Родители',
-            'table' => 'parents',
+            'title' => 'Родители', 'table' => 'parents', 'model' => StudentParent::class,
             'columns' => [['id', 'ID'], ['full_name', 'ФИО родителя'], ['phone', 'Телефон'], ['student_name', 'Ученик']],
             'search' => ['full_name', 'phone'],
             'joins' => [['students as student', 'student.id', '=', 't.student_id']],
@@ -74,8 +78,7 @@ class SchoolController extends Controller
             ],
         ],
         'subjects' => [
-            'title' => 'Предметы',
-            'table' => 'subjects',
+            'title' => 'Предметы', 'table' => 'subjects', 'model' => Subject::class,
             'columns' => [['id', 'ID'], ['name', 'Название предмета']],
             'search' => ['name'],
             'fields' => [
@@ -83,8 +86,7 @@ class SchoolController extends Controller
             ],
         ],
         'lessons' => [
-            'title' => 'Расписание',
-            'table' => 'lessons',
+            'title' => 'Расписание', 'table' => 'lessons', 'model' => Lesson::class,
             'columns' => [['id', 'ID'], ['class_name', 'Класс'], ['subject_name', 'Предмет'], ['teacher_name', 'Учитель'], ['room_number', 'Кабинет'], ['weekday_name', 'День'], ['lesson_num', '№ урока']],
             'search' => [],
             'joins' => [
@@ -93,12 +95,7 @@ class SchoolController extends Controller
                 ['teachers as teacher', 'teacher.id', '=', 't.teacher_id'],
                 ['rooms as room', 'room.id', '=', 't.room_id'],
             ],
-            'select' => [
-                'school_class.name as class_name',
-                'subject.name as subject_name',
-                'teacher.full_name as teacher_name',
-                'room.number as room_number',
-            ],
+            'select' => ['school_class.name as class_name', 'subject.name as subject_name', 'teacher.full_name as teacher_name', 'room.number as room_number'],
             'fields' => [
                 'class_id' => ['label' => 'Класс', 'type' => 'select', 'rules' => 'required|integer|exists:classes,id', 'options' => ['classes', 'name']],
                 'subject_id' => ['label' => 'Предмет', 'type' => 'select', 'rules' => 'required|integer|exists:subjects,id', 'options' => ['subjects', 'name']],
@@ -109,14 +106,10 @@ class SchoolController extends Controller
             ],
         ],
         'grades' => [
-            'title' => 'Оценки',
-            'table' => 'grades',
+            'title' => 'Оценки', 'table' => 'grades', 'model' => Grade::class,
             'columns' => [['id', 'ID'], ['student_name', 'Ученик'], ['subject_name', 'Предмет'], ['grade', 'Оценка'], ['grade_date', 'Дата']],
             'search' => [],
-            'joins' => [
-                ['students as student', 'student.id', '=', 't.student_id'],
-                ['subjects as subject', 'subject.id', '=', 't.subject_id'],
-            ],
+            'joins' => [['students as student', 'student.id', '=', 't.student_id'], ['subjects as subject', 'subject.id', '=', 't.subject_id']],
             'select' => ['student.full_name as student_name', 'subject.name as subject_name'],
             'fields' => [
                 'student_id' => ['label' => 'Ученик', 'type' => 'select', 'rules' => 'required|integer|exists:students,id', 'options' => ['students', 'full_name']],
@@ -126,8 +119,7 @@ class SchoolController extends Controller
             ],
         ],
         'attendance' => [
-            'title' => 'Посещаемость',
-            'table' => 'attendance',
+            'title' => 'Посещаемость', 'table' => 'attendance', 'model' => Attendance::class,
             'columns' => [['id', 'ID'], ['student_name', 'Ученик'], ['visit_date', 'Дата занятия'], ['status', 'Статус']],
             'search' => [],
             'joins' => [['students as student', 'student.id', '=', 't.student_id']],
@@ -187,17 +179,13 @@ class SchoolController extends Controller
     {
         $stats = [];
         foreach (self::ENTITIES as $key => $entity) {
-            $stats[] = [
-                'key' => $key,
-                'title' => $entity['title'],
-                'count' => DB::table($entity['table'])->count(),
-            ];
+            $model = $entity['model'];
+            $stats[] = ['key' => $key, 'title' => $entity['title'], 'count' => $model::query()->count()];
         }
 
-        $recentStudents = DB::table('students as s')
-            ->leftJoin('classes as c', 'c.id', '=', 's.class_id')
-            ->select('s.full_name', 's.birth_date', 'c.name as class_name')
-            ->orderByDesc('s.id')
+        $recentStudents = Student::query()
+            ->with('schoolClass')
+            ->orderByDesc('id')
             ->limit(5)
             ->get();
 
@@ -231,8 +219,8 @@ class SchoolController extends Controller
     public function store(Request $request, string $entity): RedirectResponse
     {
         $definition = $this->definition($entity);
-        $validated = $request->validate($this->rules($definition));
-        DB::table($definition['table'])->insert($validated);
+        $model = $definition['model'];
+        $model::query()->create($request->validate($this->rules($definition)));
 
         return redirect()->route('admin.index', $entity)->with('success', 'Запись успешно добавлена.');
     }
@@ -240,8 +228,8 @@ class SchoolController extends Controller
     public function edit(string $entity, int $id): View
     {
         $definition = $this->definition($entity);
-        $record = DB::table($definition['table'])->where('id', $id)->first();
-        abort_if($record === null, 404);
+        $model = $definition['model'];
+        $record = $model::query()->findOrFail($id);
 
         return $this->form($entity, $record);
     }
@@ -249,10 +237,9 @@ class SchoolController extends Controller
     public function update(Request $request, string $entity, int $id): RedirectResponse
     {
         $definition = $this->definition($entity);
-        $validated = $request->validate($this->rules($definition));
-        $changed = DB::table($definition['table'])->where('id', $id)->update($validated);
-
-        abort_if($changed === 0 && ! DB::table($definition['table'])->where('id', $id)->exists(), 404);
+        $model = $definition['model'];
+        $record = $model::query()->findOrFail($id);
+        $record->fill($request->validate($this->rules($definition)))->save();
 
         return redirect()->route('admin.index', $entity)->with('success', 'Изменения успешно сохранены.');
     }
@@ -260,10 +247,11 @@ class SchoolController extends Controller
     public function destroy(string $entity, int $id): RedirectResponse
     {
         $definition = $this->definition($entity);
+        $model = $definition['model'];
+        $record = $model::query()->findOrFail($id);
 
         try {
-            $deleted = DB::table($definition['table'])->where('id', $id)->delete();
-            abort_if($deleted === 0, 404);
+            $record->delete();
         } catch (QueryException $exception) {
             report($exception);
 
@@ -284,7 +272,8 @@ class SchoolController extends Controller
 
     private function baseQuery(array $definition)
     {
-        $query = DB::table($definition['table'].' as t')->select('t.*');
+        $model = $definition['model'];
+        $query = $model::query()->from($definition['table'].' as t')->select('t.*');
 
         foreach ($definition['joins'] ?? [] as $join) {
             $query->leftJoin(...$join);

@@ -25,7 +25,7 @@
     @else
         <div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Дата рождения</th><th>Класс</th></tr></thead><tbody>
         @foreach ($recentStudents as $student)
-            <tr><td class="primary-cell">{{ $student->full_name }}</td><td>{{ $student->birth_date ? \Illuminate\Support\Carbon::parse($student->birth_date)->format('d.m.Y') : '—' }}</td><td><span class="class-pill">{{ $student->class_name ?? 'Не указан' }}</span></td></tr>
+            <tr><td class="primary-cell">{{ $student->full_name }}</td><td>{{ $student->birth_date?->format('d.m.Y') ?? '—' }}</td><td><span class="class-pill">{{ $student->schoolClass?->name ?? 'Не указан' }}</span></td></tr>
         @endforeach
         </tbody></table></div>
     @endif

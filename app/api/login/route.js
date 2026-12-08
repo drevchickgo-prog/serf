@@ -1,22 +1,29 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import { makeSession, sessionCookieName } from "@/lib/auth";
+import { createServerClient } from "@supabase/ssr";
 
 export async function POST(request) {
   const form = await request.formData();
-  const username = String(form.get("username") || "");
+  const email = String(form.get("email") || "").trim();
   const password = String(form.get("password") || "");
-  const expectedUser = process.env.ADMIN_USERNAME || "";
-  const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
+  const response = NextResponse.redirect(new URL("/login?error=1", request.url), 303);
 
-  if (!expectedUser || !passwordHash || username !== expectedUser || !(await bcrypt.compare(password, passwordHash))) {
-    return NextResponse.redirect(new URL("/login?error=1", request.url), 303);
-  }
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      cookies: {
+        getAll() { return request.cookies.getAll(); },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        }
+      }
+    }
+  );
 
-  const response = NextResponse.redirect(new URL("/", request.url), 303);
-  response.cookies.set(sessionCookieName, makeSession(), {
-    httpOnly: true, secure: process.env.NODE_ENV === "production",
-    sameSite: "lax", path: "/", maxAge: 60 * 60 * 8
-  });
-  return response;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return response;
+
+  const success = NextResponse.redirect(new URL("/", request.url), 303);
+  response.cookies.getAll().forEach(cookie => success.cookies.set(cookie));
+  return success;
 }

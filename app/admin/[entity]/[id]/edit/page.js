@@ -38,7 +38,7 @@ export default async function EditRecord({ params, searchParams }) {
         <div><p className="eyebrow">РЕДАКТИРОВАНИЕ</p><h1>Изменить запись</h1><p className="muted">Раздел: {def.title}. ID записи: {id}.</p></div>
       </div>
       <section className="content-card form-card">
-        {params?.error && <div className="alert error">Не удалось сохранить изменения. Проверьте введённые данные.</div>}
+        {params?.error && <div className="alert error">{params.error === "date" ? "Введите корректную дату в формате ДД.ММ.ГГГГ." : params.error === "required" ? "Заполните все обязательные поля." : "Не удалось сохранить изменения. Проверьте введённые данные."}</div>}
         <form method="POST" action={"/api/admin/" + entity} className="form-stack">
           <input type="hidden" name="_action" value="update" />
           <input type="hidden" name="id" value={id} />

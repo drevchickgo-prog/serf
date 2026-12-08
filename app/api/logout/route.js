@@ -1,8 +1,20 @@
 import { NextResponse } from "next/server";
-import { sessionCookieName } from "@/lib/auth";
+import { createServerClient } from "@supabase/ssr";
 
 export async function POST(request) {
   const response = NextResponse.redirect(new URL("/login", request.url), 303);
-  response.cookies.set(sessionCookieName, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      cookies: {
+        getAll() { return request.cookies.getAll(); },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        }
+      }
+    }
+  );
+  await supabase.auth.signOut();
   return response;
 }

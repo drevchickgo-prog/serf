@@ -26,6 +26,8 @@ export default async function EntityPage({ params, searchParams }) {
     }).join(" OR ") + ")";
   }
 
+  if (def.groupBy) sql += " GROUP BY " + def.groupBy;
+
   sql += " ORDER BY t.id DESC LIMIT 200";
   const result = await query(sql, args);
 

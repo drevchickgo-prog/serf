@@ -31,14 +31,14 @@ export default async function EditRecord({ params, searchParams }) {
     }
   }
 
-  const params = await searchParams;
+  const queryParams = await searchParams;
   return (
     <Shell active={def.title} title={def.title}>
       <div className="page-heading">
         <div><p className="eyebrow">РЕДАКТИРОВАНИЕ</p><h1>Изменить запись</h1><p className="muted">Раздел: {def.title}. ID записи: {id}.</p></div>
       </div>
       <section className="content-card form-card">
-        {params?.error && <div className="alert error">{params.error === "date" ? "Введите корректную дату в формате ДД.ММ.ГГГГ." : params.error === "required" ? "Заполните все обязательные поля." : "Не удалось сохранить изменения. Проверьте введённые данные."}</div>}
+        {queryParams?.error && <div className="alert error">{queryParams.error === "date" ? "Введите корректную дату в формате ДД.ММ.ГГГГ." : queryParams.error === "required" ? "Заполните все обязательные поля." : "Не удалось сохранить изменения. Проверьте введённые данные."}</div>}
         <form method="POST" action={"/api/admin/" + entity} className="form-stack">
           <input type="hidden" name="_action" value="update" />
           <input type="hidden" name="id" value={id} />

@@ -54,7 +54,13 @@ export default async function NewRecord({ params, searchParams }) {
               <span>
                 {field.label} {field.required && <em>*</em>}
               </span>
-              {field.type === "select" ? (
+              {field.type === "multiselect" ? (
+                <select name={field.name} multiple size={Math.min(Math.max((options[field.name] || []).length, 3), 8)}>
+                  {(options[field.name] || []).map((option) => (
+                    <option key={option.id} value={option.id}>{option.label}</option>
+                  ))}
+                </select>
+              ) : field.type === "select" ? (
                 <select name={field.name} required={field.required}>
                   <option value="">Выберите значение</option>
                   {(options[field.name] || []).map((option) => (

@@ -36,6 +36,7 @@ export async function POST(request, context) {
       if (!result.rowCount) return NextResponse.redirect(publicUrl(request, "/admin/" + entity + "?error=notfound"), 303);
     } else {
       const values = def.fields.map((field) => {
+        if (field.type === "multiselect") return form.getAll(field.name).map((value) => String(value).trim()).filter(Boolean);
         const value = form.get(field.name);
         return value === null || value === "" ? null : String(value).trim();
       });
@@ -43,6 +44,15 @@ export async function POST(request, context) {
       for (let index = 0; index < def.fields.length; index++) {
         const field = def.fields[index];
         const value = values[index];
+
+        if (field.type === "multiselect") {
+          for (const selectedId of value) {
+            if (!/^\\d+$/.test(selectedId)) return new NextResponse("Некорректный предмет", { status: 400 });
+            const linked = await query("SELECT id FROM subjects WHERE id=$1", [Number(selectedId)]);
+            if (!linked.rowCount) return new NextResponse("Выбранный предмет не найден", { status: 400 });
+          }
+          continue;
+        }
 
         if (field.required && !value) {
           const destination = action === "update"
@@ -77,19 +87,36 @@ export async function POST(request, context) {
         }
       }
 
+      const dbFields = def.fields.filter((field) => field.type !== "multiselect");
+      const dbValues = def.fields.filter((field) => field.type !== "multiselect").map((field) => values[def.fields.indexOf(field)]);
+      let teacherId = null;
+
       if (action === "update") {
         const id = Number(form.get("id"));
         if (!Number.isSafeInteger(id) || id < 1) return new NextResponse("Некорректный ID", { status: 400 });
-        const set = def.fields.map((field, index) => field.name + "=$" + (index + 1)).join(",");
+        const set = dbFields.map((field, index) => field.name + "=$" + (index + 1)).join(",");
         const updated = await query(
-          "UPDATE " + def.table + " SET " + set + " WHERE id=$" + (values.length + 1),
-          [...values, id]
+          "UPDATE " + def.table + " SET " + set + " WHERE id=$" + (dbValues.length + 1),
+          [...dbValues, id]
         );
         if (!updated.rowCount) return NextResponse.redirect(publicUrl(request, "/admin/" + entity + "?error=notfound"), 303);
+        if (entity === "teachers") teacherId = id;
       } else {
-        const names = def.fields.map((field) => field.name);
-        const placeholders = values.map((_, index) => "$" + (index + 1)).join(",");
-        await query("INSERT INTO " + def.table + " (" + names.join(",") + ") VALUES (" + placeholders + ")", values);
+        const names = dbFields.map((field) => field.name);
+        const placeholders = dbValues.map((_, index) => "$" + (index + 1)).join(",");
+        const inserted = await query(
+          "INSERT INTO " + def.table + " (" + names.join(",") + ") VALUES (" + placeholders + ") RETURNING id",
+          dbValues
+        );
+        if (entity === "teachers") teacherId = inserted.rows[0].id;
+      }
+
+      if (entity === "teachers") {
+        const subjectIds = values[def.fields.findIndex((field) => field.name === "subject_ids")] || [];
+        await query("DELETE FROM teacher_subjects WHERE teacher_id=$1", [teacherId]);
+        for (const subjectId of subjectIds) {
+          await query("INSERT INTO teacher_subjects (teacher_id, subject_id) VALUES ($1, $2)", [teacherId, Number(subjectId)]);
+        }
       }
     }
 

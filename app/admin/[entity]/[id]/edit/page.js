@@ -21,6 +21,10 @@ export default async function EditRecord({ params, searchParams }) {
 
   const record = found.rows[0];
   const options = {};
+  if (entity === "teachers") {
+    const linkedSubjects = await query("SELECT subject_id FROM teacher_subjects WHERE teacher_id=$1", [numericId]);
+    record.subject_ids = linkedSubjects.rows.map((row) => String(row.subject_id));
+  }
 
   for (const field of def.fields) {
     if (field.options) {
@@ -66,7 +70,18 @@ export default async function EditRecord({ params, searchParams }) {
               <span>
                 {field.label} {field.required && <em>*</em>}
               </span>
-              {field.type === "select" ? (
+              {field.type === "multiselect" ? (
+                <select
+                  name={field.name}
+                  multiple
+                  size={Math.min(Math.max((options[field.name] || []).length, 3), 8)}
+                  defaultValue={record[field.name] || []}
+                >
+                  {(options[field.name] || []).map((option) => (
+                    <option key={option.id} value={option.id}>{option.label}</option>
+                  ))}
+                </select>
+              ) : field.type === "select" ? (
                 <select
                   name={field.name}
                   required={field.required}

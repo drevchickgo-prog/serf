@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { isAdmin } from "@/lib/auth";
+import { getCurrentRole, canManageEntity } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { ENTITIES, WEEKDAYS } from "@/lib/entities";
 import { formatDate } from "@/lib/dates";
@@ -8,12 +8,14 @@ import { Shell } from "@/components/Shell";
 import { DeleteForm } from "@/components/DeleteForm";
 
 export default async function EntityPage({ params, searchParams }) {
-  if (!(await isAdmin())) redirect("/login");
+  const role = await getCurrentRole();
+  if (!role) redirect("/login");
 
   const { entity } = await params;
   const search = await searchParams;
   const def = ENTITIES[entity];
   if (!def) notFound();
+  const canEdit = canManageEntity(role, entity);
 
   const args = [];
   let sql =
@@ -42,13 +44,21 @@ export default async function EntityPage({ params, searchParams }) {
         <div>
           <p className="eyebrow">УПРАВЛЕНИЕ ДАННЫМИ</p>
           <h1>{def.title}</h1>
-          <p className="muted">Просмотр, добавление, изменение и удаление записей.</p>
+          <p className="muted">{canEdit ? "Просмотр и управление записями." : "Просмотр данных. Изменение записей недоступно для вашей роли."}</p>
         </div>
-        <Link className="button primary" href={"/admin/" + entity + "/new"}>
-          ＋ Добавить запись
-        </Link>
+        {canEdit && (
+          <Link className="button primary" href={"/admin/" + entity + "/new"}>
+            ＋ Добавить запись
+          </Link>
+        )}
       </div>
 
+      {!canEdit && (
+        <div className="alert info">
+          <strong>Режим просмотра</strong>
+          <div>У вас нет прав на изменение данных в этом разделе. Вы можете просматривать таблицу и пользоваться поиском.</div>
+        </div>
+      )}
       {search?.saved && <div className="alert success">Изменения сохранены.</div>}
       {search?.error && (
         <div className="alert error">
@@ -83,13 +93,13 @@ export default async function EntityPage({ params, searchParams }) {
             <thead>
               <tr>
                 {def.columns.map((column) => <th key={column[0]}>{column[1]}</th>)}
-                <th className="actions-heading">Действия</th>
+                {canEdit && <th className="actions-heading">Действия</th>}
               </tr>
             </thead>
             <tbody>
               {result.rows.length === 0 ? (
                 <tr>
-                  <td className="empty-cell" colSpan={def.columns.length + 1}>
+                  <td className="empty-cell" colSpan={def.columns.length + (canEdit ? 1 : 0)}>
                     Записи не найдены.
                   </td>
                 </tr>
@@ -108,18 +118,20 @@ export default async function EntityPage({ params, searchParams }) {
                       }
                       return <td key={key}>{String(value)}</td>;
                     })}
-                    <td>
-                      <div className="row-actions">
-                        <Link
-                          className="icon-action edit"
-                          href={"/admin/" + entity + "/" + row.id + "/edit"}
-                          aria-label="Изменить"
-                        >
-                          ✎
-                        </Link>
-                        <DeleteForm entity={entity} id={row.id} />
-                      </div>
-                    </td>
+                    {canEdit && (
+                      <td>
+                        <div className="row-actions">
+                          <Link
+                            className="icon-action edit"
+                            href={"/admin/" + entity + "/" + row.id + "/edit"}
+                            aria-label="Изменить"
+                          >
+                            ✎
+                          </Link>
+                          <DeleteForm entity={entity} id={row.id} />
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}

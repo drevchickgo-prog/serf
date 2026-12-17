@@ -47,7 +47,7 @@ export async function POST(request, context) {
 
         if (field.type === "multiselect") {
           for (const selectedId of value) {
-            if (!/^\\d+$/.test(selectedId)) return new NextResponse("Некорректный предмет", { status: 400 });
+            if (!/^\d+$/.test(selectedId)) return new NextResponse("Некорректный предмет", { status: 400 });
             const linked = await query("SELECT id FROM subjects WHERE id=$1", [Number(selectedId)]);
             if (!linked.rowCount) return new NextResponse("Выбранный предмет не найден", { status: 400 });
           }

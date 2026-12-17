@@ -1,17 +1,31 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { isAdmin } from "@/lib/auth";
+import { getCurrentRole, canManageEntity } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { ENTITIES } from "@/lib/entities";
 import { dateForInput } from "@/lib/dates";
 import { Shell } from "@/components/Shell";
 
 export default async function EditRecord({ params, searchParams }) {
-  if (!(await isAdmin())) redirect("/login");
+  const role = await getCurrentRole();
+  if (!role) redirect("/login");
 
   const { entity, id } = await params;
   const def = ENTITIES[entity];
   if (!def) notFound();
+  if (!canManageEntity(role, entity)) {
+    return (
+      <Shell active={def.title} title={def.title}>
+        <section className="content-card access-card">
+          <div className="access-icon">⌕</div>
+          <p className="eyebrow">НЕДОСТАТОЧНО ПРАВ</p>
+          <h1>Редактирование недоступно</h1>
+          <p className="muted">Ваша роль позволяет просматривать данные, но не изменять записи в этом разделе.</p>
+          <Link className="button secondary" href={"/admin/" + entity}>Вернуться к таблице</Link>
+        </section>
+      </Shell>
+    );
+  }
 
   const numericId = Number(id);
   if (!Number.isSafeInteger(numericId) || numericId < 1) notFound();

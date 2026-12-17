@@ -26,3 +26,13 @@
 :root[data-theme="dark"] .alert.success{background:#1d382e;border-color:#315c49;color:#a9e3c4}
 :root[data-theme="dark"] input::placeholder{color:#8794a8}
 @media(max-width:720px){.topbar-right{gap:7px}.theme-toggle{padding:7px 9px}.theme-toggle span:last-child{display:none}}
+
+/* Уведомления о правах доступа и режим просмотра */
+.alert.info{display:flex;flex-direction:column;gap:5px;background:#eff6ff;border:1px solid #d6e6ff;color:#315b91;line-height:1.55}
+.access-card{max-width:620px;margin:30px auto;padding:36px;text-align:center}
+.access-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 18px;border-radius:17px;background:#eff6ff;color:#3978e7;font-size:28px}
+.access-card .eyebrow{margin:0 0 9px}
+.access-card h1{font-size:23px}
+.access-card .muted{max-width:420px;margin:12px auto 22px;line-height:1.7}
+:root[data-theme="dark"] .alert.info{background:#1d2e47;border-color:#304d72;color:#c1d9ff}
+:root[data-theme="dark"] .access-icon{background:#293b56;color:#b5d0ff}

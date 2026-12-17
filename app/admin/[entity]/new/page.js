@@ -1,17 +1,31 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { isAdmin } from "@/lib/auth";
+import { getCurrentRole, canManageEntity } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { ENTITIES } from "@/lib/entities";
 import { Shell } from "@/components/Shell";
 
 export default async function NewRecord({ params, searchParams }) {
-  if (!(await isAdmin())) redirect("/login");
+  const role = await getCurrentRole();
+  if (!role) redirect("/login");
 
   const { entity } = await params;
   const queryParams = await searchParams;
   const def = ENTITIES[entity];
   if (!def) notFound();
+  if (!canManageEntity(role, entity)) {
+    return (
+      <Shell active={def.title} title={def.title}>
+        <section className="content-card access-card">
+          <div className="access-icon">⌕</div>
+          <p className="eyebrow">НЕДОСТАТОЧНО ПРАВ</p>
+          <h1>Добавление недоступно</h1>
+          <p className="muted">Ваша роль позволяет просматривать данные, но не добавлять новые записи в этом разделе.</p>
+          <Link className="button secondary" href={"/admin/" + entity}>Вернуться к таблице</Link>
+        </section>
+      </Shell>
+    );
+  }
 
   const options = {};
   for (const field of def.fields) {

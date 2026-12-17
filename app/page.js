@@ -24,23 +24,28 @@ export default async function Dashboard() {
     <Shell active="Главная" title="Главная">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">ОБЗОР СИСТЕМЫ</p>
-          <h1>Главная панель</h1>
-          <p className="muted">Основная информация о школьной базе данных.</p>
+          <p className="eyebrow">ОБЗОР</p>
+          <h1>Главная</h1>
+          <p className="muted">Сводная информация о школьной базе данных.</p>
         </div>
       </div>
+
       <section className="stats-grid">
         {stats.map((item, index) => (
           <Link className="stat-card" href={"/admin/" + item.key} key={item.key}>
-            <div className="stat-top"><span className="stat-label">{item.title}</span><span className="stat-icon">{ICONS[index]}</span></div>
+            <div className="stat-top">
+              <span className="stat-label">{item.title}</span>
+              <span className="stat-icon">{ICONS[index]}</span>
+            </div>
             <div className="stat-value">{item.count.toLocaleString("ru-RU")}</div>
-            <div className="stat-foot">Открыть раздел →</div>
+            <div className="stat-foot">Перейти к разделу →</div>
           </Link>
         ))}
       </section>
+
       <section className="content-card">
         <div className="card-heading">
-          <div><h2>Последние добавленные ученики</h2><p className="muted">Пять последних записей в таблице students</p></div>
+          <div><h2>Недавно добавленные ученики</h2><p className="muted">Последние записи в базе данных</p></div>
           <Link className="button secondary small" href="/admin/students">Все ученики</Link>
         </div>
         {recent.rowCount === 0 ? (
